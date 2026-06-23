@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planificador de Corte y Roles - CK3</title>
+    <style>
+        :root {
+            --bg-color: #161618;
+            --card-bg: #222225;
+            --text-color: #e2e2e6;
+            --accent-color: #d4af37; /* Dorado CK3 */
+            --pos-color: #4cd137;
+            --neg-color: #e84118;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 850px;
+            width: 100%;
+            background-color: #1c1c1f;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+            border: 1px solid #2d2d33;
+        }
+
+        h1 {
+            color: var(--accent-color);
+            text-align: center;
+            margin-top: 0;
+            font-size: 26px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .description {
+            text-align: center;
+            color: #a1a1aa;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .selector-group {
+            margin-bottom: 30px;
+        }
+
+        label {
+            font-weight: bold;
+            color: #b0b0b0;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        select {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--card-bg);
+            color: white;
+            border: 1px solid #444;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        select:focus {
+            border-color: var(--accent-color);
+        }
+
+        .results-heading {
+            color: var(--accent-color);
+            font-size: 18px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+            display: none;
+        }
+
+        .results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .trait-card {
+            background-color: var(--card-bg);
+            padding: 18px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-left: 5px solid #777;
+            border-top: 1px solid #2d2d33;
+            border-right: 1px solid #2d2d33;
+            border-bottom: 1px solid #2d2d33;
+        }
+
+        .trait-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .trait-title {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .trait-name {
+            font-weight: bold;
+            font-size: 18px;
+            color: #fff;
+        }
+
+        .trait-name-en {
+            font-size: 12px;
+            color: #8a8a93;
+            font-style: italic;
+        }
+
+        .score-badge {
+            font-size: 13px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        .reason-text {
+            font-size: 14px;
+            color: #d1d1d6;
+            line-height: 1.4;
+            background: #161618;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 3px solid var(--accent-color);
+        }
+
+        /* Colores dinámicos */
+        .tier-optimal { border-left-color: #55efc4; }
+        .tier-good { border-left-color: #81ecec; }
+        
+        .badge-optimal { background-color: rgba(85, 239, 196, 0.2); color: #55efc4; }
+        .badge-good { background-color: rgba(129, 236, 236, 0.2); color: #81ecec; }
+
+        .no-results {
+            text-align: center;
+            color: #71717a;
+            font-style: italic;
+            padding: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Planificador de Corte, Tutores y Roles - CK3</h1>
+    <div class="description">Encuentra los rasgos perfectos tanto para el estilo de tu gobernante, sus consejeros/caballeros, o los tutores ideales para sus hijos.</div>
+    
+    <div class="selector-group">
+        <label for="role-select">¿Qué perfil o rol estás gestionando?</label>
+        <select id="role-select">
+            <option value="">-- Selecciona un Rol / Arquetipo --</option>
+            <optgroup label="👑 Roles de Gobernante">
+                <option value="conquistador">El Conquistador (Militar y Combate)</option>
+                <option value="ecónomo">El Midas (Impuestos y Desarrollo)</option>
+                <option value="espias">El Maestro de las Sombras (Intriga y Asesinatos)</option>
+                <option value="diplomatico">El Gran Pacificador (Diplomacia y Alianzas)</option>
+                <option value="estabilidad">El Gobernante Amado (Opinión de Vasallos)</option>
+                <option value="tirano">El Tirano Temido (Pavor e Imposición)</option>
+            </optgroup>
+            <optgroup label="⚔️ Cortesanos, Médicos y Caballeros">
+                <option value="caballero">El Caballero / Campeón Ideal (Proeza y Combate)</option>
+                <option value="medico">El Médico de la Corte Perfecto (Salud y Resistencia)</option>
+            </optgroup>
+            <optgroup label="📚 Tutores de Niños (Por Rama de Educación)">
+                <option value="tutor_dip">Tutor Ideal: Rama de Diplomacia</option>
+                <option value="tutor_mar">Tutor Ideal: Rama de Marcialidad</option>
+                <option value="tutor_adm">Tutor Ideal: Rama de Administración</option>
+                <option value="tutor_int">Tutor Ideal: Rama de Intriga</option>
+                <option value="tutor_apr">Tutor Ideal: Rama de Aprendizaje</option>
+            </optgroup>
+        </select>
+    </div>
+
+    <h2 id="results-title" class="results-heading">Análisis de rasgos recomendados:</h2>
+    <div id="results" class="results-list">
+        <div class="no-results">Selecciona un perfil para desplegar las estadísticas y las razones estratégicas.</div>
+    </div>
+</div>
+
+<script>
+    const traitEvaluations = {
+        conquistador: [
+            { es: "Valiente", en: "Brave", tier: "optimal", motivo: "Otorga +2 de Marcialidad y +3 de Proeza. Es crucial para liderar ejércitos y además aumenta tu ventaja en combate." },
+            { es: "Iracundo", en: "Wrathful", tier: "optimal", motivo: "Te da +3 de Marcialidad y +2 de Proeza a cambio de un coste menor en diplomacia e intriga. Perfecto para comandantes." },
+            { es: "Zelote", en: "Zealous", tier: "good", motivo: "Suma +2 de Marcialidad y te permite perder estrés de forma masiva ejecutando a prisioneros de otras religiones durante las guerras santas." },
+            { es: "Ambicioso", en: "Ambitious", tier: "good", motivo: "Aumenta +1 todas tus estadísticas de combate (Marcialidad y Proeza), aunque te hará ganar un 25% más de estrés." }
+        ],
+        ecónomo: [
+            { es: "Diligente", en: "Diligent", tier: "optimal", motivo: "El mejor rasgo económico. Da +3 de Administración y desbloquea la decisión única de 'Desarrollar la Capital' de tu reino." },
+            { es: "Obstinado", en: "Stubborn", tier: "optimal", motivo: "Otorga +3 directos de Administración. Ideal para aumentar tu límite de dominios y recaudar más oro." },
+            { es: "Templado", en: "Temperate", tier: "optimal", motivo: "Te premia con +2 de Administración y un beneficio directo a la Salud del personaje para que gobierne (y recaude) durante más años." },
+            { es: "Justo", en: "Just", tier: "good", motivo: "Aporta +2 de Administración y suma un enorme +15 de opinión entre los vasallos de cultura parroquial o minoritaria." }
+        ],
+        espias: [
+            { es: "Lujurioso", en: "Lustful", tier: "optimal", motivo: "Añade un gran +4 de Intriga y acelera los complots de seducción para meter agentes en cortes enemigas." },
+            { es: "Engañoso", en: "Deceitful", tier: "optimal", motivo: "Te da +4 de Intriga pura. Esencial si planeas asesinar o fabricar secretos de forma constante." },
+            { es: "Arbitrario", en: "Arbitrary", tier: "good", motivo: "Otorga +3 de Intriga y reduce un 50% todo el estrés que ganes, permitiéndote romper las leyes del reino sin consecuencias." },
+            { es: "Paranoico", en: "Paranoid", tier: "good", motivo: "Aporta +3 de Intriga y añade un +25% de defensa contra complots enemigos. Tu personaje será casi imposible de asesinar." }
+        ],
+        diplomatico: [
+            { es: "Generoso", en: "Generous", tier: "optimal", motivo: "Brinda un espectacular +3 de Diplomacia. Ideal para convencer a otros gobernantes y vasallos, y reduce el estrés al regalar dinero." },
+            { es: "Honesto", en: "Honest", tier: "good", motivo: "Otorga +2 de Diplomacia y te permite liberar estrés de forma pasiva cada vez que decides exponer el secreto de un rival." },
+            { es: "Gregario", en: "Gregarious", tier: "good", motivo: "Aporta +2 de Diplomacia, atracción y reduce el tiempo de los esquemas personales para hacer amigos rápidamente." }
+        ],
+        estabilidad: [
+            { es: "Contento", en: "Content", tier: "optimal", motivo: "Si buscas un vasallo perfecto que nunca se rebele, este es. Da +20 de opinión hacia su señor y +10 a los vasallos inferiores." },
+            { es: "Paciente", en: "Patient", tier: "optimal", motivo: "Mejora un +5 la opinión de todos tus vasallos y un +15 tu opinión hacia tu señor feudal si eres tú el vasallo." },
+            { es: "Humilde", en: "Humble", tier: "good", motivo: "Suma +10 de opinión de vasallos y +10 de opinión del clero. Evita facciones de reclamación de forma muy eficiente." }
+        ],
+        tirano: [
+            { es: "Sádico", en: "Sadistic", tier: "optimal", motivo: "El rey del pavor. Otorga +35 de Pavor Natural automático, permitiéndote aterrorizar a tus vasallos para que jamás se unan a facciones." },
+            { es: "Iracundo", en: "Wrathful", tier: "optimal", motivo: "Añade +20 de Pavor Natural y te permite usar la interacción de 'Castigar criminal' para ejecutar o encarcelar legalmente." },
+            { es: "Arbitrario", en: "Arbitrary", tier: "good", motivo: "Suma +15 de Pavor Natural y te permite realizar arrestos arbitrarios sin necesidad de tener motivos justificados." }
+        ],
+        caballero: [
+            { es: "Sádico", en: "Sadistic", tier: "optimal", motivo: "Otorga un brutal +4 de Proeza físico. Hará que este caballero cause estragos masivos y bajas críticas en el campo de batalla." },
+            { es: "Valiente", en: "Brave", tier: "optimal", motivo: "Aporta +3 de Proeza y +2 de Marcialidad. Sin embargo, ten cuidado: aumenta un 100% su probabilidad de morir o ser capturado en batalla. ¡Un arma de doble filo!" },
+            { es: "Vengativo", en: "Vengeful", tier: "good", motivo: "Suma +2 de Proeza. Si el caballero tiene rivales en el ejército enemigo, luchará con una eficiencia letal." },
+            { es: "Iracundo", en: "Wrathful", tier: "good", motivo: "Añade +2 de Proeza y +3 de Marcialidad. Además, sus rasgos de IA de alta energía lo hacen un guerrero implacable." }
+        ],
+        medico: [
+            { es: "Templado", en: "Temperate", tier: "optimal", motivo: "Añade un bono directo de +0.25 a la Salud. Un médico sano tiene menos probabilidades de enfermar cuidando a tus cortesanos con peste." },
+            { es: "Tímido", en: "Shy", tier: "good", motivo: "Aunque es malo para la diplomacia, otorga un +5 de Resistencia a las Plagas (Plague Resistance) innato, protegiéndolo de brotes epidémicos en tu corte." },
+            { es: "Calmado", en: "Calm", tier: "good", motivo: "Aumenta la racionalidad de su IA (+75). Los médicos racionales tienden a tomar decisiones médicas menos arriesgadas o locas en los eventos de tratamiento." }
+        ],
+        tutor_dip: [
+            { es: "Generoso", en: "Generous", tier: "optimal", motivo: "Otorga +3 de Diplomacia pura al tutor. Al calcular la educación, los atributos altos del tutor son el factor numérico más importante. Traspasa valores morales de Compasión y Honor." },
+            { es: "Gregario", en: "Gregarious", tier: "good", motivo: "Suma +2 de Diplomacia. Los niños tutelados por él tendrán una alta probabilidad de heredar 'Gregario', uno de los mejores rasgos sociales del juego." },
+            { es: "Honesto", en: "Honest", tier: "good", motivo: "Aporta +2 de Diplomacia. Ideal para moldear herederos diplomáticos limpios, aumentando drásticamente el Honor de la IA del niño." }
+        ],
+        tutor_mar: [
+            { es: "Iracundo", en: "Wrathful", tier: "optimal", motivo: "Aporta un colosal +3 de Marcialidad al tutor, impulsando drásticamente la probabilidad de que el niño obtenga una educación militar de 4 estrellas." },
+            { es: "Valiente", en: "Brave", tier: "good", motivo: "Añade +2 de Marcialidad. Excelente para educar comandantes, ya que hay altas probabilidades de que el niño herede el rasgo 'Valiente'." },
+            { es: "Zelote", en: "Zealous", tier: "good", motivo: "Aporta +2 de Marcialidad. Perfecto si estás educando a un niño destinado a liderar Órdenes Sagradas o guerras de fe (Cruzadas/Yihads)." }
+        ],
+        tutor_adm: [
+            { es: "Diligente", en: "Diligent", tier: "optimal", motivo: "Da +3 de Administración y +3 de Aprendizaje (el segundo atributo que mira el juego para la educación). Es el tutor definitivo para cualquier rama, especialmente para la económica." },
+            { es: "Obstinado", en: "Stubborn", tier: "optimal", motivo: "Suma +3 directos de Administración al tutor, asegurando un flujo óptimo de puntos durante los chequeos de experiencia anuales del niño." },
+            { es: "Templado", en: "Temperate", tier: "good", motivo: "Aporta +2 de Administración. Ayuda a que el niño herede 'Templado', un rasgo espectacular que le dará salud y administración cuando sea adulto." },
+            { es: "Justo", en: "Just", tier: "good", motivo: "Aporta +2 de Administración y moldea una IA infantil con alto Honor y Racionalidad." }
+        ],
+        tutor_int: [
+            { es: "Lujurioso", en: "Lustful", tier: "optimal", motivo: "Le otorga +4 de Intriga al maestro, lo cual eleva exponencialmente los puntos de educación en intriga que recibe el niño cada año." },
+            { es: "Engañoso", en: "Deceitful", tier: "optimal", motivo: "Suma +4 de Intriga al tutor. Hará que el niño tenga altas posibilidades de volverse pícaro y astuto, ideal para tu futuro maestro de espías." },
+            { es: "Arbitrario", en: "Arbitrary", tier: "good", motivo: "Aporta +3 de Intriga. Además, reduce el Honor de la IA, haciendo que el futuro adulto no tenga reparos en ejecutar complots oscuros." }
+        ],
+        tutor_apr: [
+            { es: "Diligente", en: "Diligent", tier: "optimal", motivo: "Aporta +3 de Aprendizaje y +3 de Administración. Al ser los dos atributos clave que rigen el sistema de educación general del juego, un tutor diligente es un tesoro." },
+            { es: "Casto", en: "Chaste", tier: "good", motivo: "Suma +2 de Aprendizaje. Moldea niños enfocados en la fe, la filosofía y la investigación cultural." },
+            { es: "Paciente", en: "Patient", tier: "good", motivo: "Otorga +2 de Aprendizaje. Es un rasgo espectacular para heredar, ya que de adulto le dará al niño mejores defensas contra complots hostiles." },
+            { es: "Cínico", en: "Cynical", tier: "good", motivo: "Suma +2 de Aprendizaje y +2 de Intriga. Ideal si buscas un erudito que no esté atado a las restricciones de la fe local." }
+        ]
+    };
+
+    const selectElement = document.getElementById('role-select');
+    const resultsContainer = document.getElementById('results');
+    const resultsTitle = document.getElementById('results-title');
+
+    selectElement.addEventListener('change', (e) => {
+        const role = e.target.value;
+        if (!role) {
+            resultsContainer.innerHTML = '<div class="no-results">Selecciona un perfil para desplegar las estadísticas y las razones estratégicas.</div>';
+            resultsTitle.style.display = 'none';
+            return;
+        }
+
+        resultsTitle.style.display = 'block';
+        resultsContainer.innerHTML = '';
+        
+        const rolesData = traitEvaluations[role];
+
+        rolesData.forEach(t => {
+            const card = document.createElement('div');
+            card.className = `trait-card tier-${t.tier}`;
+
+            const badgeText = t.tier === 'optimal' ? 'Prioridad Máxima (S-Tier)' : 'Muy Recomendado (A-Tier)';
+            const badgeClass = t.tier === 'optimal' ? 'badge-optimal' : 'badge-good';
+
+            card.innerHTML = `
+                <div class="trait-header">
+                    <div class="trait-title">
+                        <span class="trait-name">${t.es}</span>
+                        <span class="trait-name-en">${t.en}</span>
+                    </div>
+                    <span class="score-badge ${badgeClass}">${badgeText}</span>
+                </div>
+                <div class="reason-text">
+                    ${t.motivo}
+                </div>
+            `;
+            resultsContainer.appendChild(card);
+        });
+    });
+</script>
+
+</body>
+</html>
